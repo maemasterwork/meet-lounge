@@ -11,6 +11,30 @@ describe('mock repos', () => {
     expect(order.comment).toBe('Please make it extra hot')
     expect((await r.orders.listAll()).find((o) => o.n === order.n)?.comment).toBe('Please make it extra hot')
   })
+  it('creates paid in-person orders without earning customer coins', async () => {
+    const r = createMockRepos()
+    const order = await r.orders.placeInPerson({
+      lines: [{ ...latte, qty: 2 }], mode: 'table', table: '4', name: 'Walk-in guest',
+    })
+    expect(order).toMatchObject({ mode: 'table', table: '4', staffOrder: true, paid: true, mine: false, who: 'Walk-in guest' })
+    await r.orders.advance(order.n)
+    await r.orders.advance(order.n)
+    await r.orders.advance(order.n)
+    expect(await r.coins.balance()).toBe(5)
+    expect((await r.orders.listAll()).find((entry) => entry.n === order.n)?.items[0].coin).toBe(0)
+  })
+  it('applies the reusable-mug discount only to the selected in-person drinks', async () => {
+    const r = createMockRepos()
+    const withMug = await r.orders.placeInPerson({
+      lines: [{ ...latte, qty: 2, mugQty: 1 }], mode: 'pickup',
+    })
+    const withoutMug = await r.orders.placeInPerson({
+      lines: [{ ...latte, qty: 2 }], mode: 'pickup',
+    })
+    expect(withMug.total).toBe(220000)
+    expect(withMug.items[0].mugQty).toBe(1)
+    expect(withoutMug.total).toBe(230000)
+  })
   it('places an order, advances it, and awards one coin on done', async () => {
     const r = createMockRepos()
     expect(await r.coins.balance()).toBe(5)

@@ -17,6 +17,7 @@ interface AuthState {
   signUpPassword(email: string, password: string, profile: CustomerRegistration): Promise<string | null>
   lookupCustomerEmail(phone: string): Promise<{ email: string | null; error: string | null }>
   updateCustomerProfile(profile: CustomerProfile): Promise<string | null>
+  updateCustomerSeat(seat: string): Promise<string | null>
   signOut(): Promise<void>
 }
 
@@ -51,6 +52,22 @@ export const useAuth = create<AuthState>((set, get) => ({
     const { data, error } = await supabase()
       .from('profiles')
       .update({ display_name: profile.fullName.trim() || null, phone, seat: profile.seat.trim() || null })
+      .eq('id', userId)
+      .select('display_name, phone, seat')
+      .single()
+    if (error) return error.message
+    set({ profile: { fullName: data.display_name ?? '', phone: data.phone ?? '', seat: data.seat ?? '' } })
+    return null
+  },
+  async updateCustomerSeat(seat) {
+    const userId = get().userId
+    const value = seat.trim()
+    if (!userId || get().isGuest) return 'not-authenticated'
+    if (!value) return 'seat-required'
+    if (value.length > 160) return 'seat-too-long'
+    const { data, error } = await supabase()
+      .from('profiles')
+      .update({ seat: value })
       .eq('id', userId)
       .select('display_name, phone, seat')
       .single()

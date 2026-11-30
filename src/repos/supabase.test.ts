@@ -31,6 +31,20 @@ describe('supabase repos', () => {
     expect(payload).not.toMatch(/price|total|subtotal/i)
     expect(rpc.mock.calls[0][1]).toMatchObject({ p_comment: 'Extra hot' })
   })
+  it('creates in-person orders through the staff RPC and marks them as non-customer orders', async () => {
+    const rpc = vi.fn(async (_name: string, _args: Record<string, unknown>) => ({ data: row(), error: null }))
+    const sb = fake({
+      'select:orders': () => ({ data: row({ staff_order: true, walk_in_name: 'Guest', guest_phone: '09121234567', paid_at: '2026-01-01' }), error: null }),
+    }); sb.rpc = rpc
+    const order = await createSupabaseRepos(sb, () => 'staff').orders.placeInPerson({
+      lines: [{ itemId: 'latte', size: 'small', milk: 0, syrupId: null, syrupPumps: 0, qty: 1, mugQty: 1, free: false }],
+      mode: 'table', table: '4', name: ' Guest ', phone: '09121234567',
+    })
+    expect(rpc.mock.calls[0][0]).toBe('create_staff_order')
+    expect(rpc.mock.calls[0][1]).toMatchObject({ p_mode: 'table', p_table: '4', p_name: 'Guest', p_phone: '09121234567' })
+    expect(rpc.mock.calls[0][1]).toMatchObject({ p_items: [{ mug_qty: 1 }] })
+    expect(order).toMatchObject({ staffOrder: true, mine: false, who: 'Guest', customerPhone: '09121234567', paid: true })
+  })
   it('stores deposit proof in the private bucket under the customer and order', async () => {
     const sb = fake({
       'select:orders': (s: any) => s.maybeSingle

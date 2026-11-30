@@ -37,10 +37,14 @@ export function BagPage() {
   const [busy, setBusy] = useState(false)
   const [comment, setComment] = useState('')
   const [mugDialogOpen, setMugDialogOpen] = useState(false)
+  const [deliverySeatOpen, setDeliverySeatOpen] = useState(false)
+  const [deliverySeat, setDeliverySeat] = useState('')
+  const [deliverySeatError, setDeliverySeatError] = useState('')
   const [mugCounts, setMugCounts] = useState<Record<number, number>>({})
   const [placed, setPlaced] = useState<{ order: Order; lines: ReceiptLine[] } | null>(null)
   const importedAddressFor = useRef<string | null>(null)
   const mugDialog = useRef<HTMLDialogElement>(null)
+  const deliverySeatDialog = useRef<HTMLDialogElement>(null)
   const scene = (c: React.ReactNode) => <HomeScene active="bag" className="isbag">{c}</HomeScene>
   useEffect(() => {
     const dialog = mugDialog.current
@@ -48,6 +52,21 @@ export function BagPage() {
     if (mugDialogOpen && !dialog.open) dialog.showModal()
     if (!mugDialogOpen && dialog.open) dialog.close()
   }, [mugDialogOpen])
+  useEffect(() => {
+    const dialog = deliverySeatDialog.current
+    if (!dialog) return
+    if (deliverySeatOpen && !dialog.open) dialog.showModal()
+    if (!deliverySeatOpen && dialog.open) dialog.close()
+  }, [deliverySeatOpen, data])
+  useEffect(() => {
+    if (cart.mode !== 'delivery' || !auth.email || auth.profile?.seat.trim()) {
+      setDeliverySeatOpen(false)
+      return
+    }
+    setDeliverySeat('')
+    setDeliverySeatError('')
+    setDeliverySeatOpen(true)
+  }, [cart.mode, auth.email, auth.profile?.seat])
   useEffect(() => {
     if (!auth.userId || guest) { importedAddressFor.current = null; return }
     if (cart.mode === 'delivery' && auth.profile?.seat.trim() && importedAddressFor.current !== auth.userId) {
@@ -82,13 +101,12 @@ export function BagPage() {
   const unavailable = cart.lines.some((l) => { const m = data.byId(l.itemId); return !m || !isAvailable(m) || stockLeft(m, cart.lines) === 0 && m.stock !== null && cart.lines.filter((x) => x.itemId === m.id).reduce((a, x) => a + x.qty, 0) > m.stock })
   const earn = earnFor(cart.lines, data.menu)
 
-  const place = async (selectedMugs: Record<number, number> = {}) => {
+  const place = async (selectedMugs: Record<number, number> = {}, address = cart.address) => {
     if (needsAccount) {
       requestAuth({
         phone: auth.profile?.phone ?? '',
         seat: cart.mode === 'delivery' ? cart.address : auth.profile?.seat ?? '',
         registering: true,
-        note: 'auth.guestNote',
       })
       return
     }
@@ -100,7 +118,7 @@ export function BagPage() {
         mugQty: eligibleIndexes.has(index) ? Math.max(0, Math.min(line.qty, Math.trunc(selectedMugs[index] ?? 0))) : 0,
       }))
       const snap: ReceiptLine[] = lines.map((l) => ({ name: t(`item.${l.itemId}.name`), size: lineLabel(l), qty: l.qty, free: l.free, mugQty: l.mugQty ?? 0, price: lineTotal(l, data.menu, data.offers, data.syrups, data.settings.reusableMugDiscount) }))
-      const o = await repos.orders.place({ lines, mode: cart.mode, table: cart.table, address: cart.address, comment })
+      const o = await repos.orders.place({ lines, mode: cart.mode, table: cart.table, address, comment })
       cart.clear(); setMugDialogOpen(false); setPlaced({ order: o, lines: snap }); toast(t('bag.orderPlaced', { n: n(o.n) }))
     } catch (e) {
       setErr(t(e instanceof OrderError ? ERR[e.code] ?? 'err.generic' : 'err.network'))
@@ -108,12 +126,31 @@ export function BagPage() {
   }
   const startCheckout = () => {
     setErr('')
+    if (auth.email && cart.mode === 'delivery' && !auth.profile?.seat.trim()) {
+      setDeliverySeat('')
+      setDeliverySeatError('')
+      setDeliverySeatOpen(true)
+      return
+    }
     if (mugEligibleLines.length) {
       setMugCounts(Object.fromEntries(mugEligibleLines.map(({ index }) => [index, 0])))
       setMugDialogOpen(true)
     } else {
       void place()
     }
+  }
+  const saveDeliverySeat = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setBusy(true)
+    setDeliverySeatError('')
+    const error = await auth.updateCustomerSeat(deliverySeat)
+    setBusy(false)
+    if (error) {
+      setDeliverySeatError(t('me.seatSaveError', { msg: error }))
+      return
+    }
+    cart.setAddress(deliverySeat.trim())
+    setDeliverySeatOpen(false)
   }
   const treats = cart.lines.reduce((a, l) => a + l.qty, 0)
   const rewardLines = cart.lines.filter((l) => l.free)
@@ -155,6 +192,23 @@ export function BagPage() {
   }
   return scene(
     <article className="card bagc">
+      <dialog ref={deliverySeatDialog} className="mug-dialog"
+        aria-labelledby="delivery-seat-title"
+        onCancel={(e) => { e.preventDefault(); if (!busy) setDeliverySeatOpen(false) }}
+        onClick={(e) => { if (e.target === e.currentTarget && !busy) setDeliverySeatOpen(false) }}>
+        <h2 id="delivery-seat-title">{t('me.deliverySeatTitle')}</h2>
+        <p>{t('me.deliverySeatPrompt')}</p>
+        <form className="auth-form" onSubmit={(e) => void saveDeliverySeat(e)}>
+          <label className="field">{t('auth.seat')}
+            <textarea autoFocus rows={3} required maxLength={160} placeholder={t('auth.seatHint')} value={deliverySeat} onChange={(e) => setDeliverySeat(e.target.value)} />
+          </label>
+          {deliverySeatError && <p className="err" role="alert">{deliverySeatError}</p>}
+          <div className="mug-actions">
+            <button type="button" className="btn ghost" onClick={() => setDeliverySeatOpen(false)} disabled={busy}>{t('common.cancel')}</button>
+            <button type="submit" className="btn" disabled={busy || !deliverySeat.trim()}>{t('common.save')}</button>
+          </div>
+        </form>
+      </dialog>
       <div className="bhead ltr">
         <span className="mt"><Icon name="bag" size={16} />{t('nav.bag')}</span>
         {treats > 0 && <span className="treats">{t(treats === 1 ? 'bag.treat1' : 'bag.treats', { n: n(treats) })}</span>}
@@ -164,6 +218,7 @@ export function BagPage() {
         onClick={(e) => { if (e.target === e.currentTarget) setMugDialogOpen(false) }}>
         <h2 id="mug-dialog-title" className="script">{t('bag.mugTitle')}</h2>
         <p>{t('bag.mugPrompt', { price: price(data.settings.reusableMugDiscount) })}</p>
+        <p className="muted sm">{t('bag.ownMugHint')}</p>
         <div className="mug-options">
           {mugEligibleLines.map(({ line, index }) => {
             const name = t(`item.${line.itemId}.name`)
@@ -175,6 +230,9 @@ export function BagPage() {
             </label>
           })}
         </div>
+        <label className="field">{t('bag.staffComment')}
+          <textarea rows={2} value={comment} placeholder={t('bag.staffCommentHint')} onChange={(e) => setComment(e.target.value)} maxLength={500} />
+        </label>
         {mugSavings > 0 && <p className="mug-savings">{t('bag.mugSaving', { price: price(mugSavings) })}</p>}
         {err && <p className="err" role="alert">{err}</p>}
         <div className="mug-actions">
@@ -206,18 +264,17 @@ export function BagPage() {
               {Array.from({ length: Math.max(shopTables, Number(cart.table) || 0) }, (_, i) => <option key={i} value={String(i + 1)}>{n(i + 1)}</option>)}
             </select>
           </label>)}
-        {cart.mode === 'delivery' && (
+        {/* {cart.mode === 'delivery' && (
           <label className="field">{t('bag.addressLabel')}
             <textarea rows={2} value={cart.address} placeholder={t('bag.addressHint')} onChange={(e) => cart.setAddress(e.target.value)} maxLength={300} />
-          </label>)}
-        <label className="field">{t('bag.staffComment')}
-          <textarea rows={2} value={comment} placeholder={t('bag.staffCommentHint')} onChange={(e) => setComment(e.target.value)} maxLength={500} />
-        </label>
+          </label>)} */}
         {err && <p className="err" role="alert">{err}</p>}
         <div className="sum">
-          <div><span>{t('bag.subtotal')}</span><span>{price(totals.subtotal)}</span></div>
+          {/* <div><span>{t('bag.subtotal')}</span><span>{price(totals.subtotal)}</span></div> */}
           {rewardLines.map((l, i) => <div key={i} className="ital"><span>{t('bag.rewardLine', { name: t(`item.${l.itemId}.name`) })}</span><span>{t('bag.free2')}</span></div>)}
-          {cart.mode === 'delivery' && <div><span>{t('bag.fee')}</span><span>{price(totals.fee)}</span></div>}
+          {cart.mode === 'delivery' && <div>
+            {/* <span>{t('bag.fee')}</span><span>{price(totals.fee)}</span> */}
+            </div>}
         </div>
         <div className="btot ltr">
           <div className="tt"><small>{t('bag.total')}</small><b className="script tot">{price(totals.total)}</b></div>

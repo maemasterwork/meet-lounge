@@ -72,6 +72,9 @@ export interface Order {
   address?: string
   /** Optional text the customer left for the cafe staff. */
   comment?: string
+  /** Marks an order entered by staff rather than placed by a customer online. */
+  staffOrder?: boolean
+  customerPhone?: string
   items: OrderItemSummary[]
   subtotal: number
   fee: number
@@ -90,6 +93,7 @@ export interface Order {
 export interface LedgerEntry { id: number; at: string; delta: number; reason: string; orderN?: number }
 
 export interface PlaceOrderInput { lines: CartLine[]; mode: OrderMode; table?: string; address?: string; comment?: string; /** Required for guests (no account); the cafe calls it if something is wrong. */ phone?: string }
+export interface InPersonOrderInput { lines: CartLine[]; mode: 'pickup' | 'table'; table?: string; name?: string; phone?: string; comment?: string }
 
 export type EventIcon = 'music' | 'book' | 'cake' | 'bean' | 'cup' | 'lantern' | 'brush' | 'jar' | 'heart'
 export const EVENT_ICONS: EventIcon[] = ['music', 'book', 'cake', 'bean', 'cup', 'lantern', 'brush', 'jar', 'heart']

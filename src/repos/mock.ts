@@ -1,4 +1,4 @@
-import type { CafeEvent, LedgerEntry, MenuItem, Offer, Order, OrderStatus, PlaceOrderInput, Syrup } from '../types'
+import type { CafeEvent, InPersonOrderInput, LedgerEntry, MenuItem, Offer, Order, OrderStatus, PlaceOrderInput, Syrup } from '../types'
 import { DEFAULT_REWARD_EVERY, DELIVERY_FEE, DEMO_SYRUPS, DRINK_SIZES, initialMenu, isDrink, isDrinkCategory } from '../data/catalog'
 import { awardForOrder, balanceOf, cancelOrder, earnOfOrder, rewardCostOf, spendRewards } from '../lib/coins'
 import { orderTotals } from '../lib/pricing'
@@ -98,6 +98,51 @@ export function createMockRepos(): Repos {
         orders = [order, ...orders]
         emit()
         return order
+      },
+      placeInPerson: async (input: InPersonOrderInput) => {
+        if (input.lines.some((line) => line.free)) throw new OrderError('reward-not-allowed')
+        if (!settings.shopOpen) throw new OrderError('shop-closed')
+        if (!input.lines.length) throw new OrderError('empty')
+        if (input.name && input.name.trim().length > 60) throw new OrderError('bad-option')
+        if (input.phone && !/^\+?[0-9 ()-]{6,20}$/.test(input.phone.trim())) throw new OrderError('bad-option')
+        if (input.mode === 'table' && (!/^\d{1,3}$/.test(input.table ?? '') || Number(input.table) < 1 || Number(input.table) > settings.tableCount)) {
+          throw new OrderError('table-required')
+        }
+        const want = new Map<string, number>()
+        for (const line of input.lines) {
+          const item = menu.find((candidate) => candidate.id === line.itemId)
+          if (!item || !item.available) throw new OrderError('item-unavailable')
+          const mugCount = line.mugQty ?? 0
+          if (!Number.isInteger(line.qty) || line.qty < 1 || line.qty > 20 ||
+            (item.sizes.length ? !item.sizes.some((option) => option.key === line.size) : line.size !== '') ||
+            !Number.isInteger(line.milk) || line.milk < 0 || line.milk > 2 ||
+            !Number.isInteger(mugCount) || mugCount < 0 || mugCount > line.qty ||
+            (mugCount > 0 && !['hot', 'cold', 'tea'].includes(item.cat)) ||
+            line.syrupPumps < 0 || line.syrupPumps > 2 || !Number.isInteger(line.syrupPumps) ||
+            (line.syrupPumps === 0 && line.syrupId !== null) ||
+            (line.syrupPumps > 0 && (!item.syrupOptions || !isDrink(item) || !syrups.some((syrup) => syrup.id === line.syrupId && syrup.active)))) {
+            throw new OrderError('bad-option')
+          }
+          want.set(item.id, (want.get(item.id) ?? 0) + line.qty)
+        }
+        for (const [id, quantity] of want) {
+          const stock = menu.find((item) => item.id === id)!.stock
+          if (stock !== null && stock < quantity) throw new OrderError('out-of-stock')
+        }
+        const n = nextOrder++
+        const taken: Record<string, number> = {}
+        menu = menu.map((item) => { const quantity = want.get(item.id); if (quantity && item.stock !== null) { taken[item.id] = quantity; return { ...item, stock: item.stock - quantity } } return item })
+        stockTaken.set(n, taken)
+        const totals = orderTotals(input.lines, menu, offers, input.mode, 0, syrups, settings.reusableMugDiscount)
+        const created: Order = {
+          n, mode: input.mode, table: input.mode === 'table' ? input.table : undefined, comment: input.comment?.trim() || undefined,
+          customerPhone: input.phone?.trim() || undefined,
+          staffOrder: true, items: input.lines.map((line) => ({ itemId: line.itemId, qty: line.qty, free: false, milk: line.milk, syrupId: line.syrupId ?? undefined, syrupPumps: line.syrupPumps, mugQty: line.mugQty ?? 0, coin: 0 })),
+          ...totals, status: 'new', paid: true, mine: false, who: input.name?.trim() || '', at: clock(),
+        }
+        orders = [created, ...orders]
+        emit()
+        return created
       },
       uploadDepositImage: async (n, file) => {
         const o = get(n)

@@ -24,6 +24,9 @@ describe('basePrice', () => {
     expect(basePrice(by('latte'), { size: 'small', milk: 2 })).toBe(155000)
     expect(basePrice(by('espresso'), { size: 'small', milk: 2 })).toBe(95000)
   })
+  it('uses the cafe milk surcharges when supplied by settings', () => {
+    expect(basePrice(by('latte'), { size: 'small', milk: 1 }, [0, 15000])).toBe(150000)
+  })
   it('prices pastry portions', () => {
     expect(basePrice(by('cheesecake'), { size: 'slice2', milk: 0 })).toBe(333000) // 332,500
     expect(basePrice(by('cheesecake'), { size: 'wholeCake', milk: 0 })).toBe(1225000)

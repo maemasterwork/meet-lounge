@@ -1,4 +1,4 @@
-import type { CafeEvent, Category, EventInput, LedgerEntry, Lang, MenuItem, Offer, Order, PlaceOrderInput, Syrup } from '../types'
+import type { CafeEvent, Category, EventInput, InPersonOrderInput, LedgerEntry, Lang, MenuItem, Offer, Order, PlaceOrderInput, Syrup } from '../types'
 
 /** Phase 3 replaces the mock implementations with Supabase ones. Pages call only these interfaces. */
 export interface Subscribable { subscribe(cb: () => void): () => void }
@@ -16,6 +16,8 @@ export interface OrderRepo extends Subscribable {
   listAll(): Promise<Order[]>
   /** Validates, prices on the "server" side and stores the order. Throws OrderError. */
   place(input: PlaceOrderInput): Promise<Order>
+  /** Staff: creates a paid counter or table order without customer rewards. */
+  placeInPerson(input: InPersonOrderInput): Promise<Order>
   /** Customer: optionally attach or replace proof of deposit for an unpaid order. */
   uploadDepositImage(n: number, file: File): Promise<string>
   /** Customer: get a short-lived URL for their deposit proof, if one exists. */
@@ -54,6 +56,7 @@ export const SCENE_EVENTS: SceneEvent[] = ['none', 'yalda', 'xmas', 'nowruz', 'a
 export const EVENT_SEASON: Partial<Record<SceneEvent, Season>> = { nowruz: 'spring', oil: 'spring', yalda: 'winter', xmas: 'winter' }
 export interface Settings {
   rewardEvery: number; deliveryFee: number; reusableMugDiscount: number; shopOpen: boolean; tableCount: number
+  milkSurcharges?: number[]
   brand: Record<Lang, string>; accent?: string; gold?: string; heroUrl?: string
   /** Card-to-card deposit: 16 digits, shown to the customer after checkout. */
   paymentCard?: string; paymentHolder?: string; requireDeposit: boolean

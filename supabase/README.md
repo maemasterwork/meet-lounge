@@ -17,6 +17,8 @@
 | `push_subscriptions` | read and delete own; add only through `register_push()` | same | same |
 | Storage `menu-images` | public read | read | upload, replace, delete |
 
-Orders come into existence only through `create_order()`. It runs in Postgres, ignores any price from the browser,
-recomputes every price from `menu_items`, `settings` and active `offers`, and spends reward coins in the same transaction.
-One coin is added by a trigger when an order reaches `done`; a unique index on `(order_id, reason)` makes that, and refunds, happen once.
+Orders come into existence only through `create_order()` or the staff-only `create_staff_order()` RPC. Both run in Postgres,
+ignore any price from the browser, and recompute prices from `menu_items`, `settings` and active `offers`. Staff-created
+in-person orders are marked paid, do not use customer rewards, and do not earn customer coins. Customer orders spend rewards
+in the same transaction; one coin is added by a trigger when a customer order reaches `done`, with a unique index ensuring
+that awards and refunds happen only once.

@@ -83,6 +83,7 @@ describe('prices are computed in Postgres and match the app', () => {
     const emptyObjectSize = await order(alice, line({ item_id: 'empty-size-test', size: '' }))
     expect(emptyObjectSize.subtotal).toBe(100000)
   })
+
   it('prices syrups per pump and restricts them to drinks', async () => {
     await as(db, owner, `
       insert into public.menu_items (id, category, name_fa, name_en, base_price, milk_options, syrup_options)
@@ -192,6 +193,32 @@ describe('prices are computed in Postgres and match the app', () => {
     await as(db, owner, 'update public.settings set shop_open=false')
     await expect(order(alice, line({}))).rejects.toThrow(/shop-closed/)
     await as(db, owner, 'update public.settings set shop_open=true')
+  })
+})
+
+describe('staff in-person orders', () => {
+  it('creates a paid table order without customer rewards and denies customers', async () => {
+    await as(db, owner, 'update public.settings set require_deposit = true')
+    try {
+      const items = line({ qty: 2, mug_qty: 1 })
+      const [created] = await as(db, staff,
+        'select * from public.create_staff_order($1::jsonb, $2::public.order_mode, $3, $4, $5, $6)',
+        [items, 'table', '2', 'Walk-in guest', '09121234567', 'At the counter'],
+      )
+      expect(created).toMatchObject({ mode: 'table', table_no: '2', staff_order: true, walk_in_name: 'Walk-in guest', guest_phone: '09121234567' })
+      expect(created.paid_at).not.toBeNull()
+      const [item] = await as(db, staff, 'select coin_each, reusable_mug_qty from public.order_items where order_id = $1', [created.id])
+      expect(item).toEqual({ coin_each: 0, reusable_mug_qty: 1 })
+      expect(created.subtotal).toBe(220000)
+      await expect(as(db, alice,
+        'select * from public.create_staff_order($1::jsonb, $2::public.order_mode, $3, $4, $5, $6)',
+        [items, 'pickup', null, null, null, null],
+      )).rejects.toThrow(/not-allowed/)
+      for (let step = 0; step < 3; step++) await advance(created.id)
+      expect(await balance(staff.id)).toBe(0)
+    } finally {
+      await as(db, owner, 'update public.settings set require_deposit = false')
+    }
   })
 })
 

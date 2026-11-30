@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { CafeEvent, EventInput, LedgerEntry, MenuItem, Offer, Order, OrderMode, OrderStatus, PlaceOrderInput, Syrup } from '../types'
+import type { CafeEvent, EventInput, InPersonOrderInput, LedgerEntry, MenuItem, Offer, Order, OrderMode, OrderStatus, PlaceOrderInput, Syrup } from '../types'
 import { isDrinkCategory, normalizeSizes } from '../data/catalog'
 import { OrderError, SCENE_EVENTS, SEASONS, type AdminItem, type Customer, type LedgerRow, type OrderErrorCode, type Repos, type Settings } from './types'
 
@@ -39,6 +39,7 @@ const toMenu = (r: any, pub: (path: string | null) => string | undefined): MenuI
 })
 const toSettings = (r: any, pub: (path: string | null) => string | undefined): Settings => ({
   rewardEvery: r.reward_every, deliveryFee: r.delivery_fee, reusableMugDiscount: r.reusable_mug_discount ?? 10000, shopOpen: r.shop_open, tableCount: r.table_count,
+  milkSurcharges: r.milk_surcharges ?? undefined,
   paymentCard: r.payment_card ?? undefined, paymentHolder: r.payment_holder ?? undefined, requireDeposit: r.require_deposit ?? true, season: (SEASONS as string[]).includes(r.season) ? r.season : 'fall', sceneEvent: (SCENE_EVENTS as string[]).includes(r.scene_event) ? r.scene_event : 'none',
   brand: { fa: r.brand_name_fa, en: r.brand_name_en }, accent: r.theme?.accent, gold: r.theme?.gold, heroUrl: pub(r.hero_image_path),
 })
@@ -49,10 +50,13 @@ const toOffer = (r: any, read: number[]): Offer => ({
 const toSyrup = (r: any): Syrup => ({ id: r.id, name: { fa: r.name_fa, en: r.name_en }, pricePerPump: r.price_per_pump, active: r.active })
 const toOrder = (r: any, uid: string | null): Order => ({
   n: r.number, mode: r.mode as OrderMode, table: r.table_no ?? undefined, address: r.address ?? undefined, comment: r.customer_comment ?? undefined,
+  staffOrder: !!r.staff_order,
+  customerPhone: r.staff_order ? r.guest_phone ?? undefined : undefined,
   items: (r.order_items ?? []).map((i: any) => ({ itemId: i.item_id, qty: i.qty, free: i.is_reward, milk: i.milk, syrupId: i.syrup_id ?? undefined, syrupPumps: i.syrup_pumps ?? 0, mugQty: i.reusable_mug_qty ?? 0, coin: i.coin_each })),
   subtotal: r.subtotal, fee: r.delivery_fee, total: r.total, status: r.status as OrderStatus, paid: !!r.paid_at,
   hasDepositImage: !!r.deposit_image_path,
-  archived: !!r.archived, mine: r.customer_id === uid, who: r.profiles?.display_name || r.guest_phone || r.profiles?.phone || String(r.customer_id).slice(0, 6), at: r.created_at,
+  archived: !!r.archived, mine: !r.staff_order && r.customer_id === uid,
+  who: r.staff_order ? r.walk_in_name ?? '' : r.profiles?.display_name || r.guest_phone || r.profiles?.phone || String(r.customer_id).slice(0, 6), at: r.created_at,
 })
 const ORDER_SELECT = '*, order_items(item_id, qty, is_reward, coin_each, milk, syrup_id, syrup_pumps, reusable_mug_qty), profiles(display_name, phone)'
 
@@ -157,6 +161,17 @@ export function createSupabaseRepos(sb: SupabaseClient, getUserId: () => string 
       async place(input: PlaceOrderInput) {
         const items = input.lines.map((l) => ({ item_id: l.itemId, size: l.size, milk: l.milk, syrup_id: l.syrupId, syrup_pumps: l.syrupPumps, mug_qty: l.mugQty ?? 0, qty: l.free ? 1 : l.qty, reward: l.free }))
         const r = await sb.rpc('create_order', { p_items: items, p_mode: input.mode, p_table: input.mode === 'table' ? input.table ?? null : null, p_address: input.mode === 'delivery' ? input.address ?? null : null, p_phone: input.phone ?? null, p_comment: input.comment?.trim() || null })
+        const row: any = ok(r)
+        const full = ok(await sb.from('orders').select(ORDER_SELECT).eq('id', row.id).single())
+        emit()
+        return toOrder(full, getUserId())
+      },
+      async placeInPerson(input: InPersonOrderInput) {
+        const items = input.lines.map((l) => ({ item_id: l.itemId, size: l.size, milk: l.milk, syrup_id: l.syrupId, syrup_pumps: l.syrupPumps, mug_qty: l.mugQty ?? 0, qty: l.qty, reward: false }))
+        const r = await sb.rpc('create_staff_order', {
+          p_items: items, p_mode: input.mode, p_table: input.mode === 'table' ? input.table ?? null : null,
+          p_name: input.name?.trim() || null, p_phone: input.phone?.trim() || null, p_comment: input.comment?.trim() || null,
+        })
         const row: any = ok(r)
         const full = ok(await sb.from('orders').select(ORDER_SELECT).eq('id', row.id).single())
         emit()
