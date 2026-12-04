@@ -46,9 +46,11 @@ export function Home() {
         <article className="card goods">
           <div className="chead ltr"><h3><Icon name="basket" />{t('home.goodsTitle')}</h3><button type="button" onClick={() => go('shop')}>{t('home.shopNow')} <Icon name="arrowL" size={16} /></button></div>
           <div className="tiles ltr">
-            {data && data.menu.filter((m) => m.cat === 'goods').map((g) => (
-              <button key={g.id} type="button" className="tile" onClick={() => go('shop')} aria-label={t(`item.${g.id}.name`)}>
+            {data && data.menu.filter((m) => m.cat === 'goods').slice(0, 4).map((g) => (
+              <button key={g.id} type="button" className="tile" onClick={() => go('shop')} disabled={!isAvailable(g)} aria-label={t(`item.${g.id}.name`)}>
                 <span className="im"><ItemArt item={g} uid={`g${g.id}`} /></span>
+                <span className="nm">{t(`item.${g.id}.name`)}</span>
+                <span className="pr">{price(basePrice(g, { size: sizeKeyOf(g), milk: 0 }))}</span>
               </button>
             ))}
           </div>

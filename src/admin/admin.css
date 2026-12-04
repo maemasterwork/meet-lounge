@@ -16,13 +16,40 @@
 .col{background:var(--ml-surface-2);border:1px solid var(--ml-line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}
 .col h3{margin:0;font-size:13.5px;display:flex;justify-content:space-between;align-items:center}
 .col h3 em{font-style:normal;background:var(--ml-surface);border-radius:10px;padding:0 8px;font-size:12px}
-.ocard{background:var(--ml-surface);border:1px solid var(--ml-line);border-radius:12px;padding:10px;display:grid;gap:4px}
+.ocard{background:var(--ml-surface);border:1px solid var(--ml-line);border-inline-start:4px solid var(--ml-line);border-radius:14px;padding:12px;display:grid;gap:10px;box-shadow:0 2px 8px rgba(32,24,18,.04)}
 .ocard.mine{border-color:var(--ml-accent)}
-.ocard .h{display:flex;justify-content:space-between;gap:8px;font-weight:700}
-.order-badges{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
-.order-items{display:grid;gap:3px}
-.order-item{line-height:1.45}
-.order-comment{margin-top:4px;padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--ml-accent) 8%,transparent);line-height:1.45;white-space:pre-wrap}
+.ocard.mine{border-inline-start-color:var(--ml-accent)}
+.ocard.is-cancelled{opacity:.72}
+.ocard-head{display:grid;gap:8px}
+.ocard-identity{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.ocard-number{font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums}
+.ocard-time{color:var(--ml-ink-2);font-size:11px;text-align:end}
+.order-badges{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.order-tag,.payment-tag,.coin-estimate{display:inline-flex;align-items:center;width:fit-content;max-width:100%;border-radius:999px;padding:3px 8px;font-size:11px;line-height:1.35;font-weight:650}
+.walkin-tag{background:color-mix(in srgb,var(--ml-accent) 12%,var(--ml-surface));color:var(--ml-accent)}
+.mode-tag{background:var(--ml-surface-2);color:var(--ml-ink-2)}
+.payment-tag.is-paid{background:color-mix(in srgb,#24865a 12%,var(--ml-surface));color:#17643f}
+.payment-tag.is-unpaid{background:color-mix(in srgb,#d58b18 14%,var(--ml-surface));color:#80500a}
+.order-items{display:grid;gap:0;border-block:1px solid var(--ml-line)}
+.order-item{display:grid;gap:2px;padding:7px 0;line-height:1.4}
+.order-item+.order-item{border-top:1px dashed var(--ml-line)}
+.order-item b{font-size:13px}
+.order-item small{color:var(--ml-ink-2);font-size:11px;line-height:1.4}
+.ocard-summary{display:grid;gap:8px;min-width:0}
+.ocard-customer{display:grid;gap:6px;min-width:0;margin:0}
+.ocard-customer>div{display:grid;grid-template-columns:minmax(56px,auto) minmax(0,1fr);align-items:start;gap:8px;font-size:12px}
+.ocard-customer dt{color:var(--ml-ink-2);font-size:11px}
+.ocard-customer dd{min-width:0;margin:0;font-weight:600;overflow-wrap:anywhere}
+.ocard-customer dd[dir="ltr"]{text-align:start}
+.ocard-customer .ocard-address dd{font-weight:500;line-height:1.45;overflow-wrap:anywhere;word-break:break-word}
+.ocard-total{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--ml-surface-2);font-size:12px}
+.ocard-total strong{font-size:16px;font-variant-numeric:tabular-nums}
+.coin-estimate{gap:4px;background:color-mix(in srgb,var(--ml-gold) 13%,var(--ml-surface));color:var(--ml-ink-2);font-variant-numeric:tabular-nums}
+.coin-estimate svg{flex:none}
+.order-comment{padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--ml-accent) 8%,transparent);line-height:1.45;white-space:pre-wrap}
+.ocard-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding-top:2px}
+.ocard-actions .btn{min-width:0;white-space:normal;line-height:1.25}
+.ocard-actions .btn:first-child:last-child{grid-column:1/-1}
 .walkin-pane{display:grid;align-content:start}
 .walkin-layout{display:grid;grid-template-columns:minmax(250px,.8fr) minmax(420px,1.4fr);gap:14px;align-items:start}
 .walkin-menu{position:sticky;top:0;max-height:calc(100dvh - 170px);overflow:auto}

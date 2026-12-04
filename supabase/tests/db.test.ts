@@ -205,7 +205,7 @@ describe('staff in-person orders', () => {
         'select * from public.create_staff_order($1::jsonb, $2::public.order_mode, $3, $4, $5, $6)',
         [items, 'table', '2', 'Walk-in guest', '09121234567', 'At the counter'],
       )
-      expect(created).toMatchObject({ mode: 'table', table_no: '2', staff_order: true, walk_in_name: 'Walk-in guest', guest_phone: '09121234567' })
+      expect(created).toMatchObject({ mode: 'table', table_no: '2', status: 'prep', staff_order: true, walk_in_name: 'Walk-in guest', guest_phone: '09121234567' })
       expect(created.paid_at).not.toBeNull()
       const [item] = await as(db, staff, 'select coin_each, reusable_mug_qty from public.order_items where order_id = $1', [created.id])
       expect(item).toEqual({ coin_each: 0, reusable_mug_qty: 1 })
@@ -214,7 +214,8 @@ describe('staff in-person orders', () => {
         'select * from public.create_staff_order($1::jsonb, $2::public.order_mode, $3, $4, $5, $6)',
         [items, 'pickup', null, null, null, null],
       )).rejects.toThrow(/not-allowed/)
-      for (let step = 0; step < 3; step++) await advance(created.id)
+      for (let step = 0; step < 2; step++) await advance(created.id)
+      expect((await as(db, staff, 'select status from public.orders where id = $1', [created.id]))[0].status).toBe('done')
       expect(await balance(staff.id)).toBe(0)
     } finally {
       await as(db, owner, 'update public.settings set require_deposit = false')

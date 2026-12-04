@@ -33,6 +33,7 @@ begin
          paid_at = now()
    where id = o.id
    returning * into o;
+  update public.orders set status = 'prep' where id = o.id returning * into o;
   update public.order_items set coin_each = 0 where order_id = o.id;
   return o;
 end $$;

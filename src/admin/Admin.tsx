@@ -4,7 +4,7 @@ import { useI18n } from '../i18n'
 import { repos } from '../repos'
 import { useRepo } from '../lib/useRepo'
 import { go } from '../lib/route'
-import { Icon } from '../components/icons'
+import { Coin, Icon } from '../components/icons'
 import { AuthPanel } from '../components/AuthPanel'
 import { useAuth } from '../lib/auth'
 import type { Order, OrderStatus } from '../types'
@@ -112,8 +112,13 @@ export default function Admin() {
     const milk = milkIndex !== undefined && (milkIndex > 0 || menuItem?.milk) ? MILKS[milkIndex] : undefined
     if (milk) details.push(t(milk))
     if (item.mugQty) details.push(t('bag.mugCount', { n: n(item.mugQty) }))
-    return `${n(item.qty)}× ${t(`item.${item.itemId}.name`)}${details.length ? ` (${details.join(' · ')})` : ''}`
+    const name = menuItem?.name[lang] || t(`item.${item.itemId}.name`)
+    return { title: `${n(item.qty)}× ${name}`, details: details.join(' · ') }
   }
+  const estimatedCoins = (order: Order) => order.items.reduce(
+    (total, item) => total + item.qty * (menu.data?.find((m) => m.id === item.itemId)?.coinsEarned ?? 0),
+    0,
+  )
   return (
     <section className="admin" aria-label={t('admin.title', { brand: t('brand.name') })}>
       <div className="ahead">
@@ -170,27 +175,56 @@ export default function Admin() {
                 <h3>{t(`status.${c}`)}<em>{n(L.length)}</em></h3>
                 {L.length === 0 && <span className="muted sm">{t('admin.empty')}</span>}
                 {L.map((o) => (
-                  <div key={o.n} className={`ocard${o.mine ? ' mine' : ''}`}>
-                    <div className="h"><span>#{n(o.n)}</span><span className="order-badges">
-                      {o.staffOrder && <span className="pillst">{t('admin.tabInPerson')}</span>}
-                      <span className="pillst">{t(`bag.mode${o.mode[0].toUpperCase()}${o.mode.slice(1)}`)}{o.table ? ` ${n(+o.table)}` : ''}</span>
-                    </span></div>
-                    <div className="order-items sm">
-                      {o.items.map((item, index) => <div className="order-item" key={`${item.itemId}-${index}`}>{itemLabel(item)}</div>)}
+                  <article key={o.n} className={`ocard${o.mine ? ' mine' : ''}${o.status === 'cancelled' ? ' is-cancelled' : ''}`}>
+                    <header className="ocard-head">
+                      <div className="ocard-identity">
+                        <b className="ocard-number">#{n(o.n)}</b>
+                        <time className="ocard-time" dateTime={o.at}>
+                          {new Date(o.at).toLocaleString(lang === 'fa' ? 'fa-IR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })}
+                        </time>
+                      </div>
+                      <div className="order-badges">
+                        {o.staffOrder && <span className="order-tag walkin-tag">{t('admin.tabInPerson')}</span>}
+                        <span className="order-tag mode-tag">{t(`bag.mode${o.mode[0].toUpperCase()}${o.mode.slice(1)}`)}{o.table ? ` ${n(+o.table)}` : ''}</span>
+                        <span className={`payment-tag${o.paid ? ' is-paid' : ' is-unpaid'}`}>{t(o.paid ? 'admin.paid' : 'dep.awaiting')}</span>
+                        {o.staffOrder && menu.data && <span className="coin-estimate"
+                          aria-label={t('admin.inPersonCoinsEstimate', { n: n(estimatedCoins(o)) })}
+                          title={t('admin.inPersonCoinsEstimate', { n: n(estimatedCoins(o)) })}>
+                          <Coin size={15} /><b>{n(estimatedCoins(o))}</b>
+                        </span>}
+                      </div>
+                    </header>
+                    <div className="order-items">
+                      {o.items.map((item, index) => {
+                        const label = itemLabel(item)
+                        return <div className="order-item" key={`${item.itemId}-${index}`}>
+                          <b>{label.title}</b>
+                          {label.details && <small>{label.details}</small>}
+                        </div>
+                      })}
                     </div>
-                    <div className="muted sm">{o.staffOrder && !o.who ? t('admin.walkIn') : o.who}{o.customerPhone ? ` · ${o.customerPhone}` : ''} · {price(o.total)}</div>
-                    <time className="muted sm" dateTime={o.at}>{new Date(o.at).toLocaleString(lang === 'fa' ? 'fa-IR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</time>
-                    {o.address && <div className="muted sm">{o.address}</div>}
+                    <div className="ocard-summary">
+                      <dl className="ocard-customer">
+                        <div><dt>{t('admin.orderCustomer')}</dt><dd>{o.staffOrder && !o.who ? t('admin.walkIn') : o.who}</dd></div>
+                        {o.customerPhone && <div><dt>{t('auth.phone')}</dt><dd dir="ltr">{o.customerPhone}</dd></div>}
+                        {o.address && <div className="ocard-address"><dt>{t('bag.addressLabel')}</dt><dd>{o.address}</dd></div>}
+                      </dl>
+                      <div className="ocard-total">
+                        <span>{t('bag.total')}</span>
+                        <strong>{price(o.total)}</strong>
+                      </div>
+                    </div>
                     {o.comment && <div className="order-comment"><b className="sm">{t('admin.staffComment')}</b><div className="sm">{o.comment}</div></div>}
                     {o.hasDepositImage && <OrderDepositImage orderN={o.n} />}
-                    {c === 'new' && !o.paid && <span className="pillst await">{t('dep.awaiting')}</span>}
-                    {c === 'new' && !o.paid && <button type="button" className="btn sm" disabled={busy} onClick={() => act(() => repos.orders.markPaid(o.n))}>{t('dep.received')}</button>}
-                    {NEXT[c] && !(c === 'new' && !o.paid) && <button type="button" className="btn sm" disabled={busy} onClick={() => act(() => repos.orders.advance(o.n))}>{t(NEXT[c])}</button>}
-                    {c !== 'done' && c !== 'cancelled' && <button type="button" className="btn ghost sm" disabled={busy} onClick={() => act(() => repos.orders.cancel(o.n))}>{t('admin.cancelOrder')}</button>}
-                    <button type="button" className="btn ghost sm" disabled={archiveAct.busy} onClick={() => void archiveAct.run(() => repos.orders.setArchived(o.n, !o.archived))}>
-                      {t(o.archived ? 'admin.restoreOrder' : 'admin.archiveOrder')}
-                    </button>
-                  </div>))}
+                    <div className="ocard-actions">
+                      {c === 'new' && !o.paid && <button type="button" className="btn sm" disabled={busy} aria-label={`${t('dep.received')} · ${t('me.orderN', { n: n(o.n) })}`} onClick={() => act(() => repos.orders.markPaid(o.n))}>{t('dep.received')}</button>}
+                      {NEXT[c] && !(c === 'new' && !o.paid) && <button type="button" className="btn sm" disabled={busy} aria-label={`${t(NEXT[c])} · ${t('me.orderN', { n: n(o.n) })}`} onClick={() => act(() => repos.orders.advance(o.n))}>{t(NEXT[c])}</button>}
+                      {c !== 'done' && c !== 'cancelled' && <button type="button" className="btn ghost sm" disabled={busy} aria-label={`${t('admin.cancelOrder')} · ${t('me.orderN', { n: n(o.n) })}`} onClick={() => act(() => repos.orders.cancel(o.n))}>{t('admin.cancelOrder')}</button>}
+                      <button type="button" className="btn ghost sm" disabled={archiveAct.busy} onClick={() => void archiveAct.run(() => repos.orders.setArchived(o.n, !o.archived))}>
+                        {t(o.archived ? 'admin.restoreOrder' : 'admin.archiveOrder')}
+                      </button>
+                    </div>
+                  </article>))}
               </div>)
           })}
         </div>

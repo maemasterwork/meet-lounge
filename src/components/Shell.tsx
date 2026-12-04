@@ -60,7 +60,7 @@ export function TopBar({ view }: { view: View }) {
 }
 
 const TABS: { v: View; icon: string }[] = [
-  { v: 'home', icon: 'home' }, { v: 'menu', icon: 'cup' }, { v: 'events', icon: 'cal' }, { v: 'bag', icon: 'bag' }, { v: 'me', icon: 'user' },
+  { v: 'home', icon: 'home' }, { v: 'menu', icon: 'cup' }, { v: 'shop', icon: 'basket' }, { v: 'events', icon: 'cal' }, { v: 'bag', icon: 'bag' }, { v: 'me', icon: 'user' },
 ]
 export function FootBar({ view }: { view: View }) {
   const { t, n } = useI18n()

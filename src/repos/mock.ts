@@ -138,7 +138,7 @@ export function createMockRepos(): Repos {
           n, mode: input.mode, table: input.mode === 'table' ? input.table : undefined, comment: input.comment?.trim() || undefined,
           customerPhone: input.phone?.trim() || undefined,
           staffOrder: true, items: input.lines.map((line) => ({ itemId: line.itemId, qty: line.qty, free: false, milk: line.milk, syrupId: line.syrupId ?? undefined, syrupPumps: line.syrupPumps, mugQty: line.mugQty ?? 0, coin: 0 })),
-          ...totals, status: 'new', paid: true, mine: false, who: input.name?.trim() || '', at: clock(),
+          ...totals, status: 'prep', paid: true, mine: false, who: input.name?.trim() || '', at: clock(),
         }
         orders = [created, ...orders]
         emit()

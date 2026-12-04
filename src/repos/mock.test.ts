@@ -16,8 +16,7 @@ describe('mock repos', () => {
     const order = await r.orders.placeInPerson({
       lines: [{ ...latte, qty: 2 }], mode: 'table', table: '4', name: 'Walk-in guest',
     })
-    expect(order).toMatchObject({ mode: 'table', table: '4', staffOrder: true, paid: true, mine: false, who: 'Walk-in guest' })
-    await r.orders.advance(order.n)
+    expect(order).toMatchObject({ mode: 'table', table: '4', status: 'prep', staffOrder: true, paid: true, mine: false, who: 'Walk-in guest' })
     await r.orders.advance(order.n)
     await r.orders.advance(order.n)
     expect(await r.coins.balance()).toBe(5)
