@@ -37,7 +37,10 @@ export function HomeScene({ active, className = '', children }: { active: View; 
         </nav>
         <div className="tagcard ltr">
           <div className="ti" aria-hidden="true">{data?.byId('espresso') && <ItemArt item={data.byId('espresso')!} uid="tg" />}</div>
-          <p style={{ whiteSpace: 'pre-line' }}>{t('brand.tagCard')}</p>
+          <div className="tagcard-copy">
+            <span className="tagcard-mark" aria-hidden="true"><Icon name="bean" /></span>
+            <p>{t('brand.tagCard')}</p>
+          </div>
         </div>
       </div>
       <div className="hr">{children}</div>

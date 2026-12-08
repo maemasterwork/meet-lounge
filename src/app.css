@@ -78,11 +78,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .vnav button[aria-current="page"]{background:var(--ml-accent);color:var(--ml-on-accent);box-shadow:0 10px 20px -8px color-mix(in srgb,var(--ml-accent) 70%,transparent)}
 .vnav button[aria-current="page"] .ic{color:var(--ml-on-accent)}
 .vnav .cnt{background:var(--ml-accent);color:var(--ml-on-accent);border-radius:9px;min-width:18px;height:18px;font-size:11px;display:grid;place-items:center}
-.tagcard{margin-top:auto;position:relative;display:flex;align-items:center;width:min(86%,330px);margin-left:2%;min-height:clamp(84px,11.6vh,128px);background:color-mix(in srgb,var(--ml-surface) 92%,transparent);border:1px dashed color-mix(in srgb,var(--ml-accent) 40%,var(--ml-line));border-radius:18px;padding:10px 18px 10px 12px;box-shadow:var(--ml-shadow-small)}
-.tagcard::before{content:"";position:absolute;top:-8px;right:34px;width:12px;height:18px;border:2px solid var(--ml-ink-2);border-radius:6px;background:var(--ml-bg)}
-.tagcard .ti{flex:0 0 clamp(70px,9vh,110px);margin-left:-34px;margin-right:6px;align-self:flex-end}
+.tagcard{margin-top:auto;position:relative;display:flex;align-items:center;width:min(86%,330px);margin-left:2%;min-height:clamp(84px,11.6vh,128px);overflow:visible;background:linear-gradient(135deg,color-mix(in srgb,var(--ml-surface) 94%,var(--ml-blush)),var(--ml-surface));border:1px solid color-mix(in srgb,var(--ml-accent) 24%,var(--ml-line));border-radius:18px;padding:10px 16px 10px 12px;box-shadow:0 12px 28px -18px color-mix(in srgb,var(--ml-ink) 42%,transparent),inset 0 1px 0 rgba(255,255,255,.55)}
+.tagcard::before{content:"";position:absolute;top:-9px;right:28px;width:10px;height:16px;border:2px solid color-mix(in srgb,var(--ml-ink-2) 72%,transparent);border-radius:7px;background:var(--ml-bg);box-shadow:0 3px 8px -5px var(--ml-ink)}
+.tagcard::after{content:"";position:absolute;left:18px;right:18px;bottom:-7px;height:8px;border-radius:0 0 12px 12px;border:1px solid color-mix(in srgb,var(--ml-accent) 16%,var(--ml-line));border-top:0;z-index:-1}
+.tagcard .ti{flex:0 0 clamp(70px,9vh,110px);margin-left:-34px;margin-right:2px;align-self:flex-end;filter:drop-shadow(0 8px 7px rgba(55,38,28,.12))}
 .tagcard .ti svg{width:100%;height:auto;display:block}
-.tagcard p{margin:0;font-family:var(--ml-font-serif);font-size:clamp(14px,2vh,18px);line-height:1.5;color:var(--ml-ink);font-weight:500}
+.tagcard-copy{position:relative;display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+.tagcard-mark{width:29px;height:29px;flex:none;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--ml-accent) 12%,var(--ml-surface));border:1px solid color-mix(in srgb,var(--ml-accent) 32%,var(--ml-line));color:var(--ml-accent)}
+.tagcard-mark .ic{width:15px;height:15px;stroke-width:1.5}
+.tagcard p{margin:0;font-family:var(--ml-font-serif);font-size:clamp(14px,2vh,18px);line-height:1.35;color:var(--ml-ink);font-weight:700;white-space:pre-line}
 .hr{position:absolute;right:max(var(--ml-gutter-end),3.8%);top:4.4%;bottom:2.6%;width:33%;min-width:330px;z-index:2;display:grid;grid-template-rows:1.42fr 1.27fr 1fr;gap:clamp(10px,2.4vh,24px)}
 .hr .card{min-height:0;}
 .season{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:clamp(12px,2.4vh,26px) clamp(14px,1.6vw,28px);background:linear-gradient(100deg,var(--ml-surface) 0%,var(--ml-surface) 36%,var(--ml-blush) 100%);position:relative}
