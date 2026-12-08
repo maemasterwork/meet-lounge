@@ -2,7 +2,7 @@ import type { CafeEvent, InPersonOrderInput, LedgerEntry, MenuItem, Offer, Order
 import { DEFAULT_REWARD_EVERY, DELIVERY_FEE, DEMO_SYRUPS, DRINK_SIZES, initialMenu, isDrink, isDrinkCategory } from '../data/catalog'
 import { awardForOrder, balanceOf, cancelOrder, earnOfOrder, rewardCostOf, spendRewards } from '../lib/coins'
 import { orderTotals } from '../lib/pricing'
-import { OrderError, type AdminItem, type Customer, type LedgerRow, type Repos, type Settings } from './types'
+import { OrderError, type AdminItem, type Customer, type GalleryImage, type LedgerRow, type Repos, type Settings } from './types'
 import fa from '../i18n/fa.json'
 import en from '../i18n/en.json'
 
@@ -38,6 +38,7 @@ export function createMockRepos(): Repos {
   let offers: Offer[] = [
     { id: 1, title: { fa: 'لاته صبحگاهی', en: 'Morning latte' }, body: { fa: 'یک لاته با ۱۵٪ تخفیف، همین حالا.', en: 'A latte at 15% off, right now.' }, itemId: 'latte', pct: 15, audience: 'all', active: true, read: false },
   ]
+  let gallery: GalleryImage[] = []
   let nextOrder = 104
   let orders: Order[] = [
     { n: 101, mode: 'table', table: '4', items: [{ itemId: 'latte', qty: 2, free: false }, { itemId: 'croissant', qty: 1, free: false }], subtotal: 380000, fee: 0, total: 380000, status: 'prep', paid: true, mine: false, who: 'Sara', at: clock() },
@@ -220,6 +221,7 @@ export function createMockRepos(): Repos {
       listActive: async () => offers.filter((o) => o.active),
       markAllRead: async () => { offers = offers.map((o) => ({ ...o, read: true })); emit() },
     },
+    gallery: { subscribe, list: async () => gallery.map((image) => ({ ...image })) },
     syrups: { subscribe, list: async () => syrups.map((s: Syrup) => ({ ...s, name: { ...s.name } })) },
     settings: { subscribe, get: async () => ({ ...settings }) },
     events: {
@@ -293,6 +295,13 @@ export function createMockRepos(): Repos {
       addOffer: async (o) => { offers = [{ id: Math.max(0, ...offers.map((x) => x.id)) + 1, title: { fa: o.title.fa, en: o.title.en || o.title.fa }, body: { fa: o.body.fa, en: o.body.en || o.body.fa }, itemId: o.itemId, pct: o.pct, audience: o.audience, active: true, read: false }, ...offers]; emit() },
       setOfferActive: async (id, active) => { offers = offers.map((o) => (o.id === id ? { ...o, active } : o)); emit() },
       deleteOffer: async (id) => { offers = offers.filter((o) => o.id !== id); emit() },
+      addGalleryImage: async (file) => { gallery = [{ id: `gallery-${Date.now()}-${gallery.length}`, url: URL.createObjectURL(file), createdAt: clock() }, ...gallery]; emit() },
+      deleteGalleryImage: async (id) => {
+        const image = gallery.find((entry) => entry.id === id)
+        if (image?.url.startsWith('blob:')) URL.revokeObjectURL(image.url)
+        gallery = gallery.filter((entry) => entry.id !== id)
+        emit()
+      },
       saveSettings: async (p) => { settings = { ...settings, ...p }; emit() },
       setHero: async (file) => { settings = { ...settings, heroUrl: file ? URL.createObjectURL(file) : undefined }; emit() },
       customers: async (): Promise<Customer[]> => [

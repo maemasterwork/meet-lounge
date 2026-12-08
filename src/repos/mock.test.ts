@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createMockRepos } from './mock'
 import { OrderError } from './types'
 
@@ -75,6 +75,20 @@ describe('mock repos', () => {
     expect(await r.orders.getDepositImage(order.n)).toBe(replacement)
     await r.orders.markPaid(order.n)
     await expect(r.orders.uploadDepositImage(order.n, proof)).rejects.toMatchObject({ code: 'order-closed' })
+  })
+  it('adds uploaded images to the public gallery and removes them', async () => {
+    const r = createMockRepos()
+    const image = new File(['photo'], 'cafe.png', { type: 'image/png' })
+    const added = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:gallery-photo')
+    const removed = vi.spyOn(URL, 'revokeObjectURL')
+    await r.admin.addGalleryImage(image)
+    const [photo] = await r.gallery.list()
+    expect(photo).toMatchObject({ url: 'blob:gallery-photo' })
+    await r.admin.deleteGalleryImage(photo.id)
+    expect(await r.gallery.list()).toEqual([])
+    expect(removed).toHaveBeenCalledWith('blob:gallery-photo')
+    added.mockRestore()
+    removed.mockRestore()
   })
   it('retains the selected milk and syrup in the order summary', async () => {
     const r = createMockRepos()

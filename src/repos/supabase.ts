@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { CafeEvent, EventInput, InPersonOrderInput, LedgerEntry, MenuItem, Offer, Order, OrderMode, OrderStatus, PlaceOrderInput, Syrup } from '../types'
 import { isDrinkCategory, normalizeSizes } from '../data/catalog'
-import { OrderError, SCENE_EVENTS, SEASONS, type AdminItem, type Customer, type LedgerRow, type OrderErrorCode, type Repos, type Settings } from './types'
+import { OrderError, SCENE_EVENTS, SEASONS, type AdminItem, type Customer, type GalleryImage, type LedgerRow, type OrderErrorCode, type Repos, type Settings } from './types'
 
 const CODES: OrderErrorCode[] = [
   'shop-closed', 'empty', 'item-unavailable', 'address-required', 'not-enough-coins', 'not-found',
@@ -82,7 +82,7 @@ export function createSupabaseRepos(sb: SupabaseClient, getUserId: () => string 
   const ensureChannel = () => {
     if (channel) return
     channel = sb.channel('meet-lounge')
-    for (const table of ['orders', 'coin_ledger', 'offers', 'menu_items', 'settings', 'events', 'syrups']) {
+    for (const table of ['orders', 'coin_ledger', 'offers', 'menu_items', 'settings', 'events', 'syrups', 'gallery_photos']) {
       channel.on('postgres_changes', { event: '*', schema: 'public', table }, emit)
     }
     channel.subscribe()
@@ -276,6 +276,13 @@ export function createSupabaseRepos(sb: SupabaseClient, getUserId: () => string 
         emit()
       },
     },
+    gallery: {
+      subscribe: sub,
+      async list() {
+        return ok(await sb.from('gallery_photos').select('id, image_path, created_at').order('created_at', { ascending: false }))
+          .map((r: any): GalleryImage => ({ id: r.id, url: pub(r.image_path)!, createdAt: r.created_at }))
+      },
+    },
     syrups: {
       subscribe: sub,
       async list() { return ok(await sb.from('syrups').select('*').order('sort')).map(toSyrup) },
@@ -369,6 +376,22 @@ export function createSupabaseRepos(sb: SupabaseClient, getUserId: () => string 
       },
       async setOfferActive(id, active) { ok(await sb.from('offers').update({ active }).eq('id', id).select('id')); emit() },
       async deleteOffer(id) { ok(await sb.from('offers').delete().eq('id', id).select('id')); emit() },
+      async addGalleryImage(file) {
+        const path = await upload('gallery', crypto.randomUUID(), file)
+        ok(await sb.from('gallery_photos').insert({ image_path: path }).select('id'))
+        emit()
+      },
+      async deleteGalleryImage(id) {
+        const found = await sb.from('gallery_photos').select('image_path').eq('id', id).maybeSingle()
+        if (found.error) mapError(found.error)
+        if (!found.data) throw new Error('gallery-image-not-found')
+        const deleted = await sb.from('gallery_photos').delete().eq('id', id).select('id')
+        if (!deleted.error && !deleted.data?.length) throw new OrderError('not-allowed')
+        ok(deleted)
+        emit()
+        const removed = await sb.storage.from(BUCKET).remove([found.data.image_path])
+        if (removed.error) throw new Error('gallery-cleanup')
+      },
       async saveSettings(p) {
         const u: Record<string, unknown> = {}
         if (p.rewardEvery !== undefined) u.reward_every = p.rewardEvery

@@ -15,10 +15,11 @@ import { EventsTab } from './EventsTab'
 import { OffersTab } from './OffersTab'
 import { StatsTab } from './StatsTab'
 import { BrandTab } from './BrandTab'
+import { GalleryTab } from './GalleryTab'
 import { InPersonTab } from './InPersonTab'
 
-type Tab = 'orders' | 'inPerson' | 'menu' | 'coins' | 'events' | 'offers' | 'stats' | 'brand'
-const TABS: [Tab, string][] = [['orders', 'admin.tabOrders'], ['inPerson', 'admin.tabInPerson'], ['menu', 'admin.tabMenu'], ['coins', 'admin.tabCoins'], ['events', 'admin.tabEvents'], ['offers', 'admin.tabOffers'], ['stats', 'admin.tabStats'], ['brand', 'admin.tabBrand']]
+type Tab = 'orders' | 'inPerson' | 'menu' | 'coins' | 'events' | 'offers' | 'stats' | 'brand' | 'gallery'
+const TABS: [Tab, string][] = [['orders', 'admin.tabOrders'], ['inPerson', 'admin.tabInPerson'], ['menu', 'admin.tabMenu'], ['coins', 'admin.tabCoins'], ['events', 'admin.tabEvents'], ['offers', 'admin.tabOffers'], ['stats', 'admin.tabStats'], ['brand', 'admin.tabBrand'], ['gallery', 'admin.tabGallery']]
 
 const COLS: OrderStatus[] = ['new', 'prep', 'ready', 'out', 'done', 'cancelled']
 const NEXT: Record<string, string> = { new: 'admin.startPrep', prep: 'admin.markReady', ready: 'admin.markDone', out: 'admin.markDone' }
@@ -151,6 +152,7 @@ export default function Admin() {
       {tab === 'offers' && <OffersTab owner={owner} />}
       {tab === 'stats' && <StatsTab />}
       {tab === 'brand' && <BrandTab owner={owner} />}
+      {tab === 'gallery' && <GalleryTab owner={owner} />}
       {tab === 'orders' && <div className="apane order-pane">
         <div className="order-tools">
           {orders.error && <span className="muted sm" role="alert">{t('err.loadFailed')}</span>}

@@ -19,6 +19,7 @@ export function useAct() {
       const m = e instanceof OrderError && e.code === 'not-allowed' ? 'a2.ownerOnly'
         : e instanceof Error && e.message === 'image-type' ? 'a2.imageType'
         : e instanceof Error && e.message === 'image-too-big' ? 'err.imageTooBig'
+        : e instanceof Error && e.message === 'gallery-cleanup' ? 'admin.galleryCleanupFailed'
         : 'a2.saveFailed'
       setMsg({ ok: false, text: t(m) })
       return undefined

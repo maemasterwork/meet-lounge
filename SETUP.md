@@ -14,6 +14,7 @@ Easiest: open **SQL Editor** and paste, run, in this order, each file in full:
 4. `supabase/migrations/20261113000400_realtime_storage.sql`
 4b. `supabase/migrations/20261113000500_admin.sql`
 4c. `supabase/migrations/20261113000600_push.sql`
+4d. `supabase/migrations/20261208000100_gallery.sql`
 5. `supabase/seed.sql`
 
 (With the Supabase CLI instead: `supabase link --project-ref <ref>`, `supabase db push`, then run `seed.sql` in the SQL editor.)
@@ -51,9 +52,9 @@ Never use the `service_role` / secret key anywhere in this project. `npm run che
 Add the two values as repository **Secrets** `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, build with `npm run build`, publish `dist/`. The build uses relative paths, so a `/<repo>/` address works. The anon key is public by design; the rules in `supabase/migrations/…_rls.sql` are what protect the data.
 
 ## Dashboard (Phase 4)
-Profile menu → Dashboard. Staff see Orders and Stats. The owner also gets Menu (prices, availability, reward items, new items, names, pictures), Coins & rewards (reward rule, customer balances, manual adjustments), Offers, and Brand (names, colors, hero picture, delivery fee, tables, open/closed). Staff who open the owner tabs see them read-only; the database refuses their writes anyway.
+Profile menu → Dashboard. Staff see Orders and Stats. The owner also gets Menu (prices, availability, reward items, new items, names, pictures), Coins & rewards (reward rule, customer balances, manual adjustments), Offers, Brand (names, colors, hero picture, delivery fee, tables, open/closed), and Gallery (upload or remove cafe photos). Staff who open the owner tabs see them read-only; the database refuses their writes anyway.
 
-Pictures go to the `menu-images` bucket (JPG, PNG, WebP or AVIF, up to 2.5 MB; public to read, owner-only to write). Re-run migration `20261113000500_admin.sql` if you set up Phase 3 earlier: it adds the owner-only customer list.
+Pictures go to the `menu-images` bucket (JPG, PNG, WebP or AVIF, up to 2.5 MB; public to read, owner-only to write). Use Dashboard → Gallery to upload or remove public cafe photos. Apply migration `20261208000100_gallery.sql` after the other migrations to enable the gallery. Re-run migration `20261113000500_admin.sql` if you set up Phase 3 earlier: it adds the owner-only customer list.
 
 ## Install, offline, table QR codes (Phase 5)
 - **Install:** in production the app registers a service worker and a manifest. Chrome/Android show "Install the app" in the settings popup; on iPhone use Share, then Add to Home Screen. It opens the last loaded screen offline; ordering needs a connection.

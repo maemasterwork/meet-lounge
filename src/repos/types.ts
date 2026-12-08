@@ -44,6 +44,10 @@ export interface OfferRepo extends Subscribable {
   listActive(): Promise<Offer[]>
   markAllRead(): Promise<void>
 }
+export interface GalleryImage { id: string; url: string; createdAt: string }
+export interface GalleryRepo extends Subscribable {
+  list(): Promise<GalleryImage[]>
+}
 export interface SyrupRepo extends Subscribable {
   list(): Promise<Syrup[]>
 }
@@ -115,6 +119,8 @@ export interface AdminRepo extends Subscribable {
   addOffer(o: OfferDraft): Promise<void>
   setOfferActive(id: number, active: boolean): Promise<void>
   deleteOffer(id: number): Promise<void>
+  addGalleryImage(file: File): Promise<void>
+  deleteGalleryImage(id: string): Promise<void>
   saveSettings(p: Partial<Settings>): Promise<void>
   setHero(file: File | null): Promise<void>
   customers(): Promise<Customer[]>
@@ -122,4 +128,4 @@ export interface AdminRepo extends Subscribable {
   ledgerAll(): Promise<LedgerRow[]>
 }
 
-export interface Repos { menu: MenuRepo; orders: OrderRepo; coins: CoinRepo; offers: OfferRepo; syrups: SyrupRepo; settings: SettingsRepo; events: EventsRepo; admin: AdminRepo }
+export interface Repos { menu: MenuRepo; orders: OrderRepo; coins: CoinRepo; offers: OfferRepo; gallery: GalleryRepo; syrups: SyrupRepo; settings: SettingsRepo; events: EventsRepo; admin: AdminRepo }

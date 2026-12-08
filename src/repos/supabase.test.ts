@@ -65,6 +65,23 @@ describe('supabase repos', () => {
     expect(createSignedUrl).toHaveBeenCalledWith('customer-uuid/order-uuid/proof', 3600)
     expect(url).toBe('signed-proof-url')
   })
+  it('uploads gallery photos to public storage and returns their public URLs', async () => {
+    let inserted: Record<string, unknown> | undefined
+    const sb = fake({
+      'select:gallery_photos': (s: any) => {
+        if (s.insert) inserted = s.insert[0]
+        return { data: s.insert ? [{ id: 'photo-1' }] : [{ id: 'photo-1', image_path: 'gallery/photo.png', created_at: '2026-01-01' }], error: null }
+      },
+    })
+    const upload = vi.fn(async (_path: string, _file: File, _options: Record<string, unknown>) => ({ data: { path: '' }, error: null }))
+    sb.storage = { from: vi.fn(() => ({ upload, getPublicUrl: () => ({ data: { publicUrl: 'https://images.test/gallery/photo.png' } }) })) }
+    const repos = createSupabaseRepos(sb, () => 'owner')
+    await repos.admin.addGalleryImage(new File(['photo'], 'photo.png', { type: 'image/png' }))
+    expect(upload.mock.calls[0][0]).toMatch(/^gallery\/[0-9a-f-]+\.png$/)
+    expect(upload.mock.calls[0][2]).toMatchObject({ contentType: 'image/png' })
+    expect(inserted?.image_path).toMatch(/^gallery\//)
+    await expect(repos.gallery.list()).resolves.toMatchObject([{ id: 'photo-1', url: 'https://images.test/gallery/photo.png' }])
+  })
   it('rolls the optimistic status back when the server refuses', async () => {
     const sb = fake({
       'select:orders': (s: any) => (s.single || s.maybeSingle ? { data: { id: 'u1' }, error: null } : { data: [row()], error: null }),
