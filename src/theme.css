@@ -71,7 +71,7 @@
   --ml-text-md: 14px;
   --ml-text-lg: 16px;
   --ml-text-xl: clamp(18px, 2.8vh, 26px);
-  --ml-text-2xl: clamp(26px, 5.2vh, 56px);
+  --ml-text-2xl: clamp(26px, 5vh, 56px);
   --ml-text-3xl: clamp(32px, 6.4vh, 72px);
   --ml-text-4xl: clamp(40px, 8.2vh, 92px);
   --ml-leading-tight: 1.12;
